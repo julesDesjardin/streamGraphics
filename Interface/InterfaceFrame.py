@@ -5,7 +5,7 @@ from Common import utils, WCIFParse
 
 class InterfaceFrame:
 
-    def __init__(self, root, wcif, datastream, region, customTexts, customImages, buttonRows, buttonCols):
+    def __init__(self, root, wcif, datastream, results, region, customTexts, customImages, buttonRows, buttonCols):
 
         self.emptyPixel = tk.PhotoImage(width=1, height=1)
 
@@ -18,6 +18,7 @@ class InterfaceFrame:
         self.buttonRows = buttonRows
         self.buttonCols = buttonCols
         self.activeCuber = ''
+        self.results = results
 
         frameWidth = 2 * utils.FRAME_THICKNESS + (self.buttonCols + 1) * \
             (utils.BUTTON_WIDTH + 2 * utils.BUTTON_PADX + 2 * utils.BUTTON_THICKNESS + 3)
@@ -105,7 +106,17 @@ class InterfaceFrame:
         else:
             payload['image'] = WCIFParse.getAvatar(self.wcif, id)
 
-        utils.sendPayload(self.datastream, payload)
+        payloadToSend = {}
+        payloadToSend['Card'] = payload
+
+        if self.results is not None:
+            with self.results.sendLock:
+                self.results.focusedCompetitor = WCIFParse.getRegistrantId(self.wcif, id)
+                for competitor in self.results.allCompetitors:
+                    if competitor.id == WCIFParse.getRegistrantId(self.wcif, id):
+                        payloadToSend['CardResults'] = competitor
+
+                utils.sendPayload(self.datastream, payloadToSend)
 
     def configureButton(self, buttonIndex, event, round, competitor, visible, row, column, bg, fg):
         if not visible:

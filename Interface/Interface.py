@@ -45,15 +45,14 @@ class Interface:
         self.presentationRegion = 'World'
         self.numberRanked = utils.NUMBER_RANKED
         self.numberFocused = utils.NUMBER_FOCUSED
-        self.customTexts = dict([])
+        self.customTexts = {}
         for event in utils.EVENTS.values():
-            self.customTexts[event] = dict([])
-        self.customImages = dict([])
+            self.customTexts[event] = {}
+        self.customImages = {}
         self.customTextCuber = None
         self.textVars = None
         self.imageVars = None
-        self.cardsToken = None
-        self.timeTowerToken = None
+        self.datastream = None
         self.flaskPort = utils.FLASK_PORT
         self.flaskQueueCompetitorsInput = queue.Queue()
         self.flaskQueueCompetitorsOutput = queue.Queue()
@@ -95,8 +94,7 @@ class Interface:
             'presentationRegion': self.presentationRegion,
             'customTexts': self.customTexts,
             'customImages': self.customImages,
-            'cardsToken': self.cardsToken,
-            'timeTowerToken': self.timeTowerToken,
+            'datastream': self.datastream,
             'flaskPort': self.flaskPort,
             'flaskActive': self.flaskActive
         }
@@ -146,8 +144,7 @@ class Interface:
             self.presentationRegion = loadSettingsJson['presentationRegion']
             self.customTexts = loadSettingsJson['customTexts']
             self.customImages = loadSettingsJson['customImages']
-            self.cardsToken = loadSettingsJson['cardsToken']
-            self.timeTowerToken = loadSettingsJson['timeTowerToken']
+            self.datastream = loadSettingsJson['datastream']
             self.flaskPort = loadSettingsJson['flaskPort']
             self.flaskActive = loadSettingsJson['flaskActive']
         except:
@@ -224,7 +221,7 @@ class Interface:
         if self.frame is not None:
             self.frame.hideFrame()
         self.frame = InterfaceFrame.InterfaceFrame(
-            self.mainFrame, self.wcif, self.cardsToken, self.cardsRegion, self.customTexts, self.customImages, self.buttonRows, self.buttonCols)
+            self.mainFrame, self.wcif, self.datastream, self.results, self.cardsRegion, self.customTexts, self.customImages, self.buttonRows, self.buttonCols)
         self.frame.showFrame()
 
     def updateButtonsCloseButton(self, buttonRows, buttonCols, window):
@@ -439,39 +436,27 @@ class Interface:
                                       command=lambda: self.updateRegionsCloseButton(timeTowerRegionBox.get(), cardsRegionBox.get(), presentationRegionBox.get(), regionsWindow))
         regionCloseButton.pack(padx=20, pady=20)
 
-    def updateSingularSettingsCloseButton(self, cardsToken, timeTowerToken, window):
-        cardsToken.removeprefix(utils.SINGULAR_URL_START)
-        timeTowerToken.removeprefix(utils.SINGULAR_URL_START)
+    def updateSingularSettingsCloseButton(self, datastream, window):
+        datastream = datastream.removeprefix(utils.SINGULAR_URL_START)
 
-        self.cardsToken = cardsToken
-        self.timeTowerToken = timeTowerToken
+        self.datastream = datastream
         window.destroy()
         self.settingsChanged.set(True)
 
     def updateSingularSettings(self):
         singularWindow = tk.Toplevel(self.root)
         singularWindow.grab_set()
-        singularLabel = tk.Label(singularWindow, text='Please enter Singular tokens for your data streams')
+        singularLabel = tk.Label(singularWindow, text='Please enter Singular token for your data stream')
         singularLabel.pack(padx=20, pady=5)
 
-        cardsFrame = tk.Frame(singularWindow)
-        cardsLabel = tk.Label(cardsFrame, text='Cards Data stream:')
-        cardsLabel.pack(side='left', padx=0)
-        cardsEntry = tk.Entry(cardsFrame, width=20)
-        cardsEntry.insert(0, '' if self.cardsToken is None else self.cardsToken)
-        cardsEntry.pack(side='left', padx=0)
-        cardsFrame.pack(padx=20, pady=5)
+        tokenLabel = tk.Label(singularWindow, text='Data stream token:')
+        tokenLabel.pack(side='left', padx=0)
+        tokenEntry = tk.Entry(singularWindow, width=20)
+        tokenEntry.insert(0, '' if self.datastream is None else self.datastream)
+        tokenEntry.pack(side='left', padx=0)
 
-        timeTowerFrame = tk.Frame(singularWindow)
-        timeTowerLabel = tk.Label(timeTowerFrame, text='Time Tower Data stream:')
-        timeTowerLabel.pack(side='left', padx=0)
-        timeTowerEntry = tk.Entry(timeTowerFrame, width=20)
-        timeTowerEntry.insert(0, '' if self.timeTowerToken is None else self.timeTowerToken)
-        timeTowerEntry.pack(side='left', padx=0)
-        timeTowerFrame.pack(padx=20, pady=5)
-
-        singularCloseButton = tk.Button(singularWindow, text='Save Singular tokens',
-                                        command=lambda: self.updateSingularSettingsCloseButton(cardsEntry.get(), timeTowerEntry.get(), singularWindow))
+        singularCloseButton = tk.Button(singularWindow, text='Save Data stream token',
+                                        command=lambda: self.updateSingularSettingsCloseButton(tokenEntry.get(), singularWindow))
         singularCloseButton.pack(padx=20, pady=5)
 
     def updateFlaskSettingsCloseButton(self, port, active, window):
@@ -571,15 +556,16 @@ class Interface:
 
     def getResults(self):
         if self.results is not None:
-            self.results.stopFetching()
+            self.results.stopEvent.set()
 
         venues = []
         rooms = []
         for (venue, room, event, round, group) in self.getStageInfo():
             venues.append(venue)
             rooms.append(room)
-        self.results = Results.Results(self.wcif, self.compId, venues, rooms, event, round, group,
+        self.results = Results.Results(self.wcif, self.compId, self.datastream, venues, rooms, event, round, group, -1,
                                        self.reloadPeriod, self.numberRanked, self.numberFocused)
+        self.frame.results = self.results
 
     def OKButtonCommand(self):
         self.updateCubers()
@@ -646,8 +632,8 @@ class Interface:
             customImageEntry.pack()
 
             competitors = []
-            self.textVars = dict([])
-            self.imageVars = dict([])
+            self.textVars = {}
+            self.imageVars = {}
             for (venue, room, event, round, group) in self.getStageInfo():
                 activityId = WCIFParse.getActivityId(self.wcif, venue, room, event, round, group)
                 competitors += WCIFParse.getCompetitors(self.wcif, activityId, event)

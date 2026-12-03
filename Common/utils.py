@@ -1,7 +1,9 @@
+import dataclasses
 import tkinter as tk
 import tkinter.messagebox
 from tkinter.colorchooser import askcolor
 import requests
+import json
 
 EVENTS = dict([
     ('3x3x3', '333'),
@@ -348,10 +350,20 @@ def getFlagURL(country):
 SINGULAR_URL_START = 'https://datastream.singular.live/datastreams/'
 
 
+def toPlain(obj):
+    if dataclasses.is_dataclass(obj) and not isinstance(obj, type):
+        return dataclasses.asdict(obj)   # nested dataclasses and lists inside are converted too
+    if isinstance(obj, dict):
+        return {key: toPlain(value) for key, value in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [toPlain(item) for item in obj]
+    return obj
+
+
 def sendPayload(datastream, payload):
     response = requests.put(
         SINGULAR_URL_START + datastream,
-        json=payload,
+        json=toPlain(payload),
         timeout=10
     )
 

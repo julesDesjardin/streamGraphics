@@ -361,14 +361,18 @@ def toPlain(obj):
 
 
 def sendPayload(datastream, payload):
+    if datastream == "debug":
+        print('Sending payload:')
+        for key in payload:
+            print(f"{key}")
+            print(f"{payload[key]}")
+        return
+
     response = requests.put(
         SINGULAR_URL_START + datastream,
         json=toPlain(payload),
         timeout=10
     )
-
-    print('Sending payload:')
-    print(payload)
     response.raise_for_status()
 
 

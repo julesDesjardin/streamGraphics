@@ -58,6 +58,8 @@ class Results:
         requestCompetitors = utils.getRequestResult(self.requestUrl)['competitors']
         self.allCompetitors = []
         for competitor in requestCompetitors:
+            if competitor['registrant_id'] not in competitorsId:
+                continue
             self.allCompetitors.append(Competitor(
                 id=competitor['registrant_id'], registrationId=competitor['id'], name=utils.cleanName(competitor['name']), country=competitor['country_iso2'],
                 prSingle=WCIFParse.getPb(wcif, competitorsId[competitor['registrant_id']], event, 'single'),

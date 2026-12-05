@@ -77,6 +77,7 @@ class Results:
 
         self.sendLock = threading.Lock()
         self.stopEvent = threading.Event()
+        self.sendPayloads()  # Send initial TimeTower
         self.resultsThread = threading.Thread(target=self.fullLoop, daemon=True)
         self.resultsThread.start()
 

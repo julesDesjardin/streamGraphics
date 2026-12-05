@@ -70,7 +70,9 @@ class Stage:
         for activity in activities:
             activitySplit = activities[activity].split('-')
             if activitySplit[0] == utils.EVENTS[self.eventVar.get()] and activitySplit[1] == f'r{self.roundVar.get()}':
-                groups.append(int(activitySplit[2][1:]))
+                group = int(activitySplit[2][1:])
+                if group not in groups:
+                    groups.append(group)
         menu = self.groupMenu["menu"]
         menu.delete(0, "end")
         if len(groups) > 0:

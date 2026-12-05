@@ -510,8 +510,7 @@ class Interface:
                 round = stage.roundVar.get()
                 group = stage.groupVar.get()
                 if group != '0':
-                    activityId = WCIFParse.getActivityId(self.wcif, stage.venue, stage.room, event, round, group)
-                    competitors = WCIFParse.getCompetitors(self.wcif, activityId, event)
+                    competitors = WCIFParse.getCompetitors(self.wcif, stage.venue, stage.room, event, round, group)
                     newCompetitors = [(id, seed, WCIFParse.getCompetitorName(self.wcif, id)) for (id, seed) in competitors]
                     newCompetitors.sort(key=lambda x: x[2])
                     for competitor in newCompetitors:
@@ -635,8 +634,7 @@ class Interface:
             self.textVars = {}
             self.imageVars = {}
             for (venue, room, event, round, group) in self.getStageInfo():
-                activityId = WCIFParse.getActivityId(self.wcif, venue, room, event, round, group)
-                competitors += WCIFParse.getCompetitors(self.wcif, activityId, event)
+                competitors = WCIFParse.getCompetitors(self.wcif, venue, room, event, round, group)
             competitors.sort(key=lambda x: WCIFParse.getCompetitorName(self.wcif, x[0]))
 
             for (competitor, _) in competitors:

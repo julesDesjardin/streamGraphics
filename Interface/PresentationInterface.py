@@ -27,11 +27,9 @@ class PresentationInterface:
         for (venue, room, event, round, group) in stageInfo:
             self.event = event
             self.round = round
-            activityId = WCIFParse.getActivityId(wcif, venue, room, event, round, group)
-
-            foreignCompetitors += [competitor for competitor in WCIFParse.getCompetitors(wcif, activityId, event)
+            foreignCompetitors += [competitor for competitor in WCIFParse.getCompetitors(wcif, venue, room, event, round, group)
                                    if self.region != 'World' and self.region not in utils.COUNTRIES[WCIFParse.getCountry(self.wcif, competitor[0])]]
-            localCompetitors += [competitor for competitor in WCIFParse.getCompetitors(wcif, activityId, event)
+            localCompetitors += [competitor for competitor in WCIFParse.getCompetitors(wcif, venue, room, event, round, group)
                                  if self.region == 'World' or self.region in utils.COUNTRIES[WCIFParse.getCountry(self.wcif, competitor[0])]]
         foreignCompetitors.sort(key=lambda x: self.getKey(x[0]), reverse=True)
         localCompetitors.sort(key=lambda x: self.getKey(x[0]), reverse=True)

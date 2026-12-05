@@ -70,11 +70,13 @@ def getActivities(wcif, venueId, roomId):
     return activities
 
 
-def getActivityId(wcif, venueId, roomId, event, round, group):
+def getActivityIds(wcif, venueId, roomId, event, round, group):
     activities = getActivities(wcif, venueId, roomId)
+    result = []
     for activity in activities:
         if activities[activity] == f'{utils.EVENTS[event]}-r{round}-g{group}':
-            return activity
+            result.append(activity)
+    return result
 
 
 def getPb(wcif, competitor, event, singleOrAverage):
@@ -138,12 +140,13 @@ def getAllCompetitorsRanked(wcif, event):
     return competitors
 
 
-def getCompetitors(wcif, activityId, event):
+def getCompetitors(wcif, venue, room, event, round, group):
     competitors = []
     competitorsRanked = getAllCompetitorsRanked(wcif, event)
+    activityIds = getActivityIds(wcif, venue, room, event, round, group)
     for i in range(0, len(wcif['persons'])):
         for assignment in wcif['persons'][i]['assignments']:
-            if assignment['assignmentCode'] == 'competitor' and assignment['activityId'] == activityId:
+            if assignment['assignmentCode'] == 'competitor' and assignment['activityId'] in activityIds:
                 competitors.append((i, competitorsRanked.index(i) + 1))  # + 1 because first seed is 1 and first index is 0
     return competitors
 

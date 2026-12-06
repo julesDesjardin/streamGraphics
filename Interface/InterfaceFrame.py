@@ -37,6 +37,7 @@ class InterfaceFrame:
         self.buttonFrames = []
         self.buttons = []
         self.buttonsActive = []
+        self.payloads = []
         self.countries = []
         for button in range(0, self.buttonCols + 2):
             self.frame.columnconfigure(button, pad=utils.BUTTON_PADX)
@@ -49,21 +50,11 @@ class InterfaceFrame:
                                 compound='c', width=utils.BUTTON_WIDTH, height=utils.BUTTON_HEIGHT, anchor=tk.W, justify=tk.LEFT))
             self.buttonsActive.append(False)
             self.countries.append('')
+            self.payloads.append({})
             self.buttons[-1].pack()
 
-    def buttonCommand(self, buttonIndex, id, event, round, seed):
-        for index in range(len(self.buttons)):
-            if index == buttonIndex:
-                self.buttonFrames[index].configure(highlightbackground='black')
-                self.buttons[index].configure(relief=tk.SUNKEN)
-            else:
-                self.buttonFrames[index].configure(highlightbackground='white')
-                self.buttons[index].configure(relief=tk.RAISED)
+    def getButtonPayload(self, id, event, round, seed):
 
-        if buttonIndex == -1:
-            return
-
-        # Get info to write to the card
         payload = {}
         if int(round) > 1:
             previousRound = int(round) - 1
@@ -106,8 +97,22 @@ class InterfaceFrame:
         else:
             payload['image'] = WCIFParse.getAvatar(self.wcif, id)
 
+        return payload
+
+    def buttonCommand(self, buttonIndex, id, event, round, seed):
+        for index in range(len(self.buttons)):
+            if index == buttonIndex:
+                self.buttonFrames[index].configure(highlightbackground='black')
+                self.buttons[index].configure(relief=tk.SUNKEN)
+            else:
+                self.buttonFrames[index].configure(highlightbackground='white')
+                self.buttons[index].configure(relief=tk.RAISED)
+
+        if buttonIndex == -1:
+            return
+
         payloadToSend = {}
-        payloadToSend['Card'] = payload
+        payloadToSend['Card'] = self.payloads[buttonIndex]
 
         if self.results is not None:
             with self.results.sendLock:
@@ -140,6 +145,7 @@ class InterfaceFrame:
             self.buttonFrames[buttonIndex].grid(row=row, column=column)
             self.buttonsActive[buttonIndex] = True
             self.countries[buttonIndex] = country
+            self.payloads[buttonIndex] = self.getButtonPayload(id, event, round, seed)
 
     def showFrame(self):
         self.frame.grid(column=0, row=0)

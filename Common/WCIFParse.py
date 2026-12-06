@@ -183,3 +183,20 @@ def getColorFromSchedule(wcif, venue, room):
     venueId = getVenueId(wcif, venue)
     roomId = getRoomId(wcif, venueId, room)
     return getRoomColor(wcif, venueId, roomId)
+
+
+def getTag(wcif, records, competitor, result, event, singleOrAverage):
+    if result < 0:
+        return ''
+    if result > getPb(wcif, competitor, event, singleOrAverage):
+        return ''
+    # At least PR
+    country = utils.COUNTRIES[getCountry(wcif, competitor)][0]
+    continent = utils.COUNTRIES[getCountry(wcif, competitor)][1]
+    if result > records['national_records'][country][utils.EVENTS[event]][singleOrAverage]:
+        return 'PR'
+    if result > records['continental_records'][f'_{continent}'][utils.EVENTS[event]][singleOrAverage]:
+        return 'NR'
+    if result > records['world_records'][utils.EVENTS[event]][singleOrAverage]:
+        return 'CR'
+    return 'WR'

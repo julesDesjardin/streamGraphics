@@ -31,8 +31,9 @@ class Competitor:
 
 
 class Results:
-    def __init__(self, wcif, compId, datastream, venues, rooms, event, round, group, focusedCompetitor, reloadPeriod, numberRanked, numberFocused):
+    def __init__(self, wcif, records, compId, datastream, venues, rooms, event, round, group, focusedCompetitor, reloadPeriod, numberRanked, numberFocused):
         self.wcif = wcif
+        self.records = records
         self.compId = compId
         self.datastream = datastream
         self.venues = venues
@@ -96,17 +97,19 @@ class Results:
                 if competitor is not None:
                     for (i, attempt) in enumerate(result['attempts']):
                         if i >= len(competitor.results):
-                            competitor.results.append(SingleResult(result=utils.filterDNFAttempt(attempt['value']), tag=''))
+                            competitor.results.append(SingleResult(result=utils.filterDNFAttempt(attempt['value']),
+                                                                   tag=WCIFParse.getTag(self.wcif, self.records, competitor.id, attempt['value'], self.event, 'single')))
                             competitor.resultUpdated = True
                             self.anyResultUpdated = True
                         elif competitor.results[i].result != utils.filterDNFAttempt(attempt['value']):
-                            competitor.results[i] = SingleResult(result=utils.filterDNFAttempt(attempt['value']), tag='')
+                            competitor.results[i] = SingleResult(result=utils.filterDNFAttempt(attempt['value']),
+                                                                 tag=WCIFParse.getTag(self.wcif, self.records, competitor.id, attempt['value'], self.event, 'single'))
                             competitor.resultUpdated = True
                             self.anyResultUpdated = True
         except Exception as e:
             print(f"Error fetching results: {e}")
 
-        # TODO handle tags, best, worst
+        # TODO handle best, worst, currentResult + tags
 
         if self.anyResultUpdated:
             for competitor in workingCopy:

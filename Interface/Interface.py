@@ -65,6 +65,8 @@ class Interface:
         self.settingsChanged.set(False)
         utils.addCheckSettingsChanged(self.root, self.settingsChanged, self.saveSettings, 'Interface')
 
+        self.records = utils.getRequestResult('v0/records')
+
         self.OKButton = tk.Button(self.OKFrame, text="OK", command=self.OKButtonCommand)
         self.OKButton.pack()
         emptyFrame = tk.Frame(self.OKFrame)
@@ -562,7 +564,7 @@ class Interface:
         for (venue, room, event, round, group) in self.getStageInfo():
             venues.append(venue)
             rooms.append(room)
-        self.results = Results.Results(self.wcif, self.compId, self.datastream, venues, rooms, event, round, group, -1,
+        self.results = Results.Results(self.wcif, self.records, self.compId, self.datastream, venues, rooms, event, round, group, -1,
                                        self.reloadPeriod, self.numberRanked, self.numberFocused)
         self.frame.results = self.results
 

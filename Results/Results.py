@@ -52,7 +52,7 @@ class Results:
         self.competitorsInGroup = []
         for (venue, room) in zip(venues, rooms):
             for competitor in WCIFParse.getCompetitors(wcif, venue, room, event, round, group):
-                self.competitorsInGroup.append(WCIFParse.getRegistrantId(wcif, competitor[0]))
+                self.competitorsInGroup.append(competitor[0])
 
         self.sendLock = threading.Lock()
         self.stopEvent = threading.Event()

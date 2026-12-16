@@ -4,30 +4,8 @@ from dataclasses import dataclass, field
 import requests
 
 from Common import utils, WCIFParse
-
-
-@dataclass
-class SingleResult:
-    result: int
-    tag: str
-    best: bool | None = None
-    worst: bool | None = None
-
-
-@dataclass
-class Competitor:
-    id: int
-    registrationId: int
-    name: str
-    country: str
-    prSingle: int
-    prAverage: int
-    results: list[SingleResult] = field(default_factory=list)
-    bestResult: int = utils.DNF_RESULT
-    currentResult: int = utils.DNF_RESULT
-    resultUpdated: bool = False
-    bpa: SingleResult | None = None
-    wpa: SingleResult | None = None
+from Results import SingleResult, Competitor
+import traceback
 
 
 class Results:
@@ -61,13 +39,13 @@ class Results:
         for competitor in requestCompetitors:
             if competitor['registrant_id'] not in competitorsId:
                 continue
-            self.allCompetitors.append(Competitor(
-                id=competitor['registrant_id'], registrationId=competitor['id'], name=utils.cleanName(competitor['name']), country=competitor['country_iso2'],
+            self.allCompetitors.append(Competitor.Competitor(
+                id=competitorsId[competitor['registrant_id']], registrationId=competitor['id'], name=utils.cleanName(competitor['name']), country=competitor['country_iso2'],
                 prSingle=WCIFParse.getPb(wcif, competitorsId[competitor['registrant_id']], event, 'single'),
                 prAverage=WCIFParse.getPb(wcif, competitorsId[competitor['registrant_id']], event, 'average')
             ))
 
-        self.allCompetitors.sort(key=lambda x: competitorsRank[x.id])
+        self.allCompetitors.sort(key=lambda x: competitorsRank[WCIFParse.getRegistrantId(self.wcif, x.id)])
         self.anyResultUpdated = False
 
         # Get competitors in the group
@@ -97,17 +75,18 @@ class Results:
                 if competitor is not None:
                     for (i, attempt) in enumerate(result['attempts']):
                         if i >= len(competitor.results):
-                            competitor.results.append(SingleResult(result=utils.filterDNFAttempt(attempt['value']),
-                                                                   tag=WCIFParse.getTag(self.wcif, self.records, competitor.id, attempt['value'], self.event, 'single')))
+                            competitor.results.append(SingleResult.SingleResult(result=utils.filterDNFAttempt(attempt['value']),
+                                                                                tag=WCIFParse.getTag(self.wcif, self.records, competitor.id, attempt['value'], self.event, 'single')))
                             competitor.resultUpdated = True
                             self.anyResultUpdated = True
                         elif competitor.results[i].result != utils.filterDNFAttempt(attempt['value']):
-                            competitor.results[i] = SingleResult(result=utils.filterDNFAttempt(attempt['value']),
-                                                                 tag=WCIFParse.getTag(self.wcif, self.records, competitor.id, attempt['value'], self.event, 'single'))
+                            competitor.results[i] = SingleResult.SingleResult(result=utils.filterDNFAttempt(attempt['value']),
+                                                                              tag=WCIFParse.getTag(self.wcif, self.records, competitor.id, attempt['value'], self.event, 'single'))
                             competitor.resultUpdated = True
                             self.anyResultUpdated = True
         except Exception as e:
             print(f"Error fetching results: {e}")
+            traceback.print_exc()
 
         # TODO handle best, worst, currentResult + tags
 
@@ -126,21 +105,17 @@ class Results:
             if self.stopEvent.is_set():
                 return
             payload = {}
-            # TimeTower
-            payload['TimeTower'] = self.allCompetitors[0:self.numberRanked]
 
-            # GroupResults
-            competitors = []
-            for competitor in self.allCompetitors:
-                if competitor.id in self.competitorsInGroup:
-                    competitors.append(competitor)
-            payload['GroupResults'] = competitors[0:self.numberFocused]
+            if self.numberRanked > 0:
+                payload['TimeTower'] = utils.getTimeTowerPayload(self.allCompetitors, self.numberRanked, self.event)
+            if self.numberFocused > 0:
+                payload['GroupResults'] = utils.getGroupResultsPayload(self.allCompetitors, self.competitorsInGroup, self.numberFocused, self.event)
 
             # CardResults
-            for competitor in self.allCompetitors:
+            for index, competitor in enumerate(self.allCompetitors):
                 if competitor.id == self.focusedCompetitor:
                     if competitor.resultUpdated:
-                        payload['CardResults'] = competitor
+                        payload['CardResults'] = competitor.toFullDict(index + 1)
                     break
 
             utils.sendPayload(self.datastream, payload)

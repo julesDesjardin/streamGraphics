@@ -65,6 +65,26 @@ CRITERIA = dict([
     ('333mbf', 'single'),
 ])
 
+SOLVE_COUNT = dict([
+    ('333', '5'),
+    ('222', '5'),
+    ('444', '5'),
+    ('555', '5'),
+    ('666', '3'),
+    ('777', '3'),
+    ('333bf', '5'),
+    ('333fm', '3'),
+    ('333oh', '5'),
+    ('clock', '5'),
+    ('minx', '5'),
+    ('pyram', '5'),
+    ('skewb', '5'),
+    ('sq1', '5'),
+    ('444bf', '3'),
+    ('555bf', '3'),
+    ('333mbf', '3'),
+])
+
 DNF_ATTEMPT = 3 * 60 * 60 * 100  # 3h, so an avg5/mo3 goes higher than 10 min
 DNF_RESULT = 60 * 60 * 100  # 1h
 
@@ -350,14 +370,36 @@ def getFlagURL(country):
 SINGULAR_URL_START = 'https://datastream.singular.live/datastreams/'
 
 
-def toPlain(obj):
-    if dataclasses.is_dataclass(obj) and not isinstance(obj, type):
-        return dataclasses.asdict(obj)   # nested dataclasses and lists inside are converted too
-    if isinstance(obj, dict):
-        return {key: toPlain(value) for key, value in obj.items()}
-    if isinstance(obj, (list, tuple)):
-        return [toPlain(item) for item in obj]
-    return obj
+def getTimeTowerPayload(competitors, numberRanked, event):
+    payload = []
+    for i in range(min(numberRanked, len(competitors))):
+        payload.append(competitors[i].toTimeTowerDict(i + 1, event))
+    return payload
+
+
+def getGroupResultsPayload(allCompetitors, competitorsInGroup, numberFocused, event):
+    competitors = []
+    ranks = []
+    competitorCount = 0
+
+    payload = []
+    for index, competitor in enumerate(allCompetitors):
+        if competitor.id in competitorsInGroup:
+            competitors.append(competitor)
+            ranks.append(index + 1)
+            competitorCount += 1
+            if competitorCount >= numberFocused:
+                break
+
+    for rank, competitor in zip(ranks, competitors):
+        payload.append({
+            'rank': rank,
+            'name': cleanName(competitor.name),
+            'country': competitor.country,
+            'solveCount': f'{len(competitor.results)}/{SOLVE_COUNT[EVENTS[event]]}',
+            'currentResult': resultToString(competitor.currentResult)
+        })
+    return payload
 
 
 def sendPayload(datastream, payload):
@@ -370,7 +412,7 @@ def sendPayload(datastream, payload):
 
     response = requests.put(
         SINGULAR_URL_START + datastream,
-        json=toPlain(payload),
+        json=payload,
         timeout=10
     )
     response.raise_for_status()

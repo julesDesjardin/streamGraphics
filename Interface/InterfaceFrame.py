@@ -116,10 +116,10 @@ class InterfaceFrame:
 
         if self.results is not None:
             with self.results.sendLock:
-                self.results.focusedCompetitor = WCIFParse.getRegistrantId(self.wcif, id)
+                self.results.focusedCompetitor = id
                 for competitor in self.results.allCompetitors:
-                    if competitor.id == WCIFParse.getRegistrantId(self.wcif, id):
-                        payloadToSend['CardResults'] = competitor
+                    if competitor.id == id:
+                        payloadToSend['CardResults'] = competitor.toFullDict(self.results.allCompetitors.index(competitor) + 1)
 
                 utils.sendPayload(self.datastream, payloadToSend)
 

@@ -193,7 +193,10 @@ def getTag(wcif, records, competitor, result, event, singleOrAverage):
     # At least PR
     country = utils.COUNTRIES[getCountry(wcif, competitor)][0]
     continent = utils.COUNTRIES[getCountry(wcif, competitor)][1]
-    if result > records['national_records'][country][utils.EVENTS[event]][singleOrAverage]:
+    if country in records['national_records'] and \
+            utils.EVENTS[event] in records['national_records'][country] and \
+            singleOrAverage in records['national_records'][country][utils.EVENTS[event]] and \
+            result > records['national_records'][country][utils.EVENTS[event]][singleOrAverage]:
         return 'PR'
     if result > records['continental_records'][f'_{continent}'][utils.EVENTS[event]][singleOrAverage]:
         return 'NR'

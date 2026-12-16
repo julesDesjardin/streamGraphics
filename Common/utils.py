@@ -419,7 +419,7 @@ def sendPayload(datastream, payload):
 
 
 def resultToString(result):
-    if (result >= DNF_RESULT):
+    if (filterDNFAttempt(result) >= DNF_RESULT):
         return 'DNF'
     output = ''
     if (result >= 6000):

@@ -198,7 +198,10 @@ def getTag(wcif, records, competitor, result, event, singleOrAverage):
             singleOrAverage in records['national_records'][country][utils.EVENTS[event]] and \
             result > records['national_records'][country][utils.EVENTS[event]][singleOrAverage]:
         return 'PR'
-    if result > records['continental_records'][f'_{continent}'][utils.EVENTS[event]][singleOrAverage]:
+    if f'_{continent}' in records['continental_records'] and \
+            utils.EVENTS[event] in records['continental_records'][f'_{continent}'] and \
+            singleOrAverage in records['continental_records'][f'_{continent}'][utils.EVENTS[event]] and \
+            result > records['continental_records'][f'_{continent}'][utils.EVENTS[event]][singleOrAverage]:
         return 'NR'
     if result > records['world_records'][utils.EVENTS[event]][singleOrAverage]:
         return 'CR'

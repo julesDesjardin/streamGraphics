@@ -32,7 +32,7 @@ class Competitor:
             'name': self.name,
             'country': self.country,
             'results': [result.toDict() for result in self.results],
-            'bpa': self.bpa.toDict() if self.bpa is not None else None,
-            'wpa': self.wpa.toDict() if self.wpa is not None else None
+            'bpa': self.bpa.toDictBPAWPA() if self.bpa is not None else None,
+            'wpa': self.wpa.toDictBPAWPA() if self.wpa is not None else None
         }
         return dictCompetitor

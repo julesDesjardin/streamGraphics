@@ -9,6 +9,13 @@ class SingleResult:
         self.best = best
         self.worst = worst
 
+    def toDictBPAWPA(self):
+        dictResult = {
+            'result': utils.resultToString(self.result),
+            'tag': self.tag
+        }
+        return dictResult
+
     def toDict(self):
         dictResult = {
             'result': utils.resultToString(self.result),

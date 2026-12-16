@@ -466,4 +466,18 @@ def getCurrentResult(results, criteria):
     return min(DNF_RESULT, currentResult)
 
 
+def getBPA(results, criteria):
+    if len(results) != 4 or criteria != 'average':
+        return None
+    strippedResults = sorted(r.result for r in results)[0:3]
+    return round(sum(strippedResults) / len(strippedResults))
+
+
+def getWPA(results, criteria):
+    if len(results) != 4 or criteria != 'average':
+        return None
+    strippedResults = sorted(r.result for r in results)[1:4]
+    return round(sum(strippedResults) / len(strippedResults))
+
+
 CURRENT_VERSION = 30

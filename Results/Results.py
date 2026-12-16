@@ -88,13 +88,41 @@ class Results:
             print(f"Error fetching results: {e}")
             traceback.print_exc()
 
-        # TODO handle best, worst, currentResult + tags
-
         if self.anyResultUpdated:
             for competitor in workingCopy:
                 if competitor.resultUpdated:
                     competitor.currentResult = utils.getCurrentResult(competitor.results, utils.CRITERIA[utils.EVENTS[self.event]])
-                    competitor.bestResult = min(r.result for r in competitor.results)
+                    if len(competitor.results) >= 3:
+                        bestResult = min(r.result for r in competitor.results)
+                        worstResult = max(r.result for r in competitor.results)
+                        competitor.bestResult = bestResult
+                        bestFound = False
+                        worstFound = False
+                        for result in competitor.results:
+                            if result.result == bestResult and not bestFound:
+                                result.best = True
+                                bestFound = True
+                            else:
+                                result.best = False
+                                # Nesting the 2 loops to avoid marking the same result as both best and worst in case of ties
+                                if result.result == worstResult and not worstFound:
+                                    result.worst = True
+                                    worstFound = True
+                                else:
+                                    result.worst = False
+
+                    bpa = utils.getBPA(competitor.results, utils.CRITERIA[utils.EVENTS[self.event]])
+                    if bpa is not None:
+                        competitor.bpa = SingleResult.SingleResult(result=bpa,
+                                                                   tag=WCIFParse.getTag(self.wcif, self.records, competitor.id, bpa, self.event, 'average'))
+                    else:
+                        competitor.bpa = None
+                    wpa = utils.getWPA(competitor.results, utils.CRITERIA[utils.EVENTS[self.event]])
+                    if wpa is not None:
+                        competitor.wpa = SingleResult.SingleResult(result=wpa,
+                                                                   tag=WCIFParse.getTag(self.wcif, self.records, competitor.id, wpa, self.event, 'average'))
+                    else:
+                        competitor.wpa = None
 
             workingCopy.sort(key=lambda competitor: (competitor.currentResult, competitor.bestResult))
 

@@ -1,3 +1,5 @@
+from random import seed
+
 from Common import utils
 
 
@@ -147,7 +149,8 @@ def getCompetitors(wcif, venue, room, event, round, group):
     for i in range(0, len(wcif['persons'])):
         for assignment in wcif['persons'][i]['assignments']:
             if assignment['assignmentCode'] == 'competitor' and assignment['activityId'] in activityIds:
-                competitors.append((i, competitorsRanked.index(i) + 1))  # + 1 because first seed is 1 and first index is 0
+                seed = competitorsRanked.index(i) + 1 if i in competitorsRanked else utils.MAX_RANKING
+                competitors.append((i, seed))
     return competitors
 
 

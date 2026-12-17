@@ -117,9 +117,9 @@ class InterfaceFrame:
         if self.results is not None:
             with self.results.sendLock:
                 self.results.focusedCompetitor = id
-                for competitor in self.results.allCompetitors:
+                for index, competitor in enumerate(self.results.allCompetitors):
                     if competitor.id == id:
-                        payloadToSend['CardResults'] = competitor.toFullDict(self.results.allCompetitors.index(competitor) + 1)
+                        payloadToSend['CardResults'] = competitor.toFullDict(index + 1)
 
                 utils.sendPayload(self.datastream, payloadToSend)
 

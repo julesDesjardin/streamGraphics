@@ -413,7 +413,7 @@ def sendPayload(datastream, payload):
     response = requests.put(
         SINGULAR_URL_START + datastream,
         json=payload,
-        timeout=10
+        timeout=3
     )
     response.raise_for_status()
 

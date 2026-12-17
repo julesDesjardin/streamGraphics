@@ -32,20 +32,13 @@ class Results:
             competitorsRank[WCIFParse.getRegistrantId(wcif, competitor)] = i + 1
             competitorsId[WCIFParse.getRegistrantId(wcif, competitor)] = competitor
 
-        # Get all competitors: first get their registrationId
+        # Competitors come from the live API: one attempt here, and the worker loop keeps trying if it fails
         self.requestUrl = f"v1/competitions/{self.compId}/live/rounds/{f'{utils.EVENTS[self.event]}-r{self.round}'}"
-        requestCompetitors = utils.getRequestResult(self.requestUrl)['competitors']
+        self.competitorsRank = competitorsRank
+        self.competitorsId = competitorsId
         self.allCompetitors = []
-        for competitor in requestCompetitors:
-            if competitor['registrant_id'] not in competitorsId:
-                continue
-            self.allCompetitors.append(Competitor.Competitor(
-                id=competitorsId[competitor['registrant_id']], registrationId=competitor['id'], name=utils.cleanName(competitor['name']), country=competitor['country_iso2'],
-                prSingle=WCIFParse.getPb(wcif, competitorsId[competitor['registrant_id']], event, 'single'),
-                prAverage=WCIFParse.getPb(wcif, competitorsId[competitor['registrant_id']], event, 'average')
-            ))
-
-        self.allCompetitors.sort(key=lambda x: competitorsRank[WCIFParse.getRegistrantId(self.wcif, x.id)])
+        self.competitorsLoaded = False
+        self.loadCompetitors()
         self.anyResultUpdated = False
 
         # Get competitors in the group
@@ -57,11 +50,34 @@ class Results:
         self.cardPending = False
         self.sendLock = threading.Lock()
         self.stopEvent = threading.Event()
-        self.sendPayloads()  # Send initial TimeTower
+        if self.competitorsLoaded:
+            self.sendPayloads()  # Send initial TimeTower
         self.resultsThread = threading.Thread(target=self.fullLoop, daemon=True)
         self.resultsThread.start()
 
+    def loadCompetitors(self):
+        data = utils.getRequestResult(self.requestUrl)
+        if data is None:
+            return False
+        competitors = []
+        for competitor in data['competitors']:
+            if competitor['registrant_id'] not in self.competitorsId:
+                continue
+            competitors.append(Competitor.Competitor(
+                id=self.competitorsId[competitor['registrant_id']], registrationId=competitor['id'], name=utils.cleanName(competitor['name']), country=competitor['country_iso2'],
+                prSingle=WCIFParse.getPb(self.wcif, self.competitorsId[competitor['registrant_id']], self.event, 'single'),
+                prAverage=WCIFParse.getPb(self.wcif, self.competitorsId[competitor['registrant_id']], self.event, 'average')
+            ))
+        competitors.sort(key=lambda x: self.competitorsRank[WCIFParse.getRegistrantId(self.wcif, x.id)])
+        self.allCompetitors = competitors
+        self.competitorsLoaded = True
+        return True
+
     def updateResults(self):
+        if not self.competitorsLoaded:
+            # The API was down when this Results was created: keep trying until the competitors are known
+            self.anyResultUpdated = self.loadCompetitors()  # True triggers the initial TimeTower send
+            return
         workingCopy = copy.deepcopy(self.allCompetitors)
 
         for competitor in workingCopy:

@@ -134,7 +134,7 @@ def getAllCompetitorsRanked(wcif, event):
 
     for i in range(0, len(wcif['persons'])):
         for assignment in wcif['persons'][i]['assignments']:
-            if assignment['assignmentCode'] == 'competitor' and assignment['activityId'] in eventActivities:
+            if i not in competitors and assignment['assignmentCode'] == 'competitor' and assignment['activityId'] in eventActivities:
                 competitors.append(i)
     competitors.sort(key=lambda x: getRanking(wcif, x, event, utils.SEED_TYPE[utils.EVENTS[event]], 'world'))
     return competitors

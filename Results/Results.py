@@ -54,6 +54,7 @@ class Results:
             for competitor in WCIFParse.getCompetitors(wcif, venue, room, event, round, group):
                 self.competitorsInGroup.append(competitor[0])
 
+        self.cardPending = False
         self.sendLock = threading.Lock()
         self.stopEvent = threading.Event()
         self.sendPayloads()  # Send initial TimeTower
@@ -131,7 +132,7 @@ class Results:
     def sendPayloads(self):
         with self.sendLock:
             if self.stopEvent.is_set():
-                return
+                return True
             payload = {}
 
             if self.numberRanked > 0:
@@ -142,15 +143,26 @@ class Results:
             # CardResults
             for index, competitor in enumerate(self.allCompetitors):
                 if competitor.id == self.focusedCompetitor:
-                    if competitor.resultUpdated:
+                    if competitor.resultUpdated or self.cardPending:
                         payload['CardResults'] = competitor.toFullDict(index + 1)
                     break
-
-            utils.sendPayload(self.datastream, payload)
+            try:
+                utils.sendPayload(self.datastream, payload)
+            except requests.RequestException as e:
+                print(f"Error sending payload: {e}")
+                self.cardPending = self.cardPending or 'CardResults' in payload
+                return False
+            self.cardPending = False
+            return True
 
     def fullLoop(self):
-        while (not self.stopEvent.is_set()):
-            self.updateResults()
-            if self.anyResultUpdated:
-                self.sendPayloads()
+        sendPending = False
+        while not self.stopEvent.is_set():
+            try:
+                self.updateResults()
+                sendPending = sendPending or self.anyResultUpdated
+                if sendPending:
+                    sendPending = not self.sendPayloads()
+            except Exception:
+                traceback.print_exc()
             self.stopEvent.wait(self.reloadPeriod / 1000)

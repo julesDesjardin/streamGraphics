@@ -92,7 +92,7 @@ class Results:
             for competitor in workingCopy:
                 if competitor.resultUpdated:
                     competitor.currentResult = utils.getCurrentResult(competitor.results, utils.CRITERIA[utils.EVENTS[self.event]])
-                    if len(competitor.results) >= 3:
+                    if len(competitor.results) >= 2:
                         bestResult = min(r.result for r in competitor.results)
                         worstResult = max(r.result for r in competitor.results)
                         competitor.bestResult = bestResult

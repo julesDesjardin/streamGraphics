@@ -4,6 +4,7 @@ import tkinter.filedialog
 from tkinter import ttk
 import json
 import queue
+import traceback
 import urllib.request
 
 from Results import Results
@@ -55,10 +56,8 @@ class Interface:
         self.datastream = None
         self.flaskPort = utils.FLASK_PORT
         self.flaskQueueCompetitorsInput = queue.Queue()
-        self.flaskQueueCompetitorsOutput = queue.Queue()
         self.flaskQueueButtons = queue.Queue()
         self.flaskQueueReload = queue.Queue()
-        self.flaskQueueReloadDone = queue.Queue()
         self.flaskActive = False
         self.flaskServer = None
         self.settingsChanged = tk.BooleanVar()
@@ -160,7 +159,7 @@ class Interface:
         try:
             if self.flaskServer is None and self.flaskActive:
                 self.flaskServer = FlaskServer.FlaskServer(self.flaskPort, self.flaskQueueCompetitorsInput,
-                                                           self.flaskQueueCompetitorsOutput, self.flaskQueueButtons, self.flaskQueueReload, self.flaskQueueReloadDone)
+                                                           self.flaskQueueButtons, self.flaskQueueReload)
                 self.flaskServer.start()
                 self.processQueues()
         except:
@@ -195,7 +194,7 @@ class Interface:
         compIdCloseButton.pack(padx=20, pady=5)
 
     def reloadWCIF(self):
-        jsonFile = urllib.request.urlopen(f'https://worldcubeassociation.org/api/v0/competitions/{self.compId}/wcif/public')
+        jsonFile = urllib.request.urlopen(f'https://worldcubeassociation.org/api/v0/competitions/{self.compId}/wcif/public', timeout=10)
         self.wcif = json.loads(jsonFile.read())
 
     def updateMaxSeedCloseButton(self, maxSeed, window):
@@ -468,7 +467,7 @@ class Interface:
             try:
                 if self.flaskServer is None:
                     self.flaskServer = FlaskServer.FlaskServer(port, self.flaskQueueCompetitorsInput,
-                                                               self.flaskQueueCompetitorsOutput, self.flaskQueueButtons, self.flaskQueueReload, self.flaskQueueReloadDone)
+                                                               self.flaskQueueButtons, self.flaskQueueReload)
                     self.flaskServer.start()
                     self.processQueues()
             except:
@@ -704,66 +703,82 @@ class Interface:
         frame.rowconfigure(10, pad=20)
         frame.rowconfigure(11, pad=20)
 
-    def processQueues(self):
-        while not self.flaskQueueCompetitorsInput.empty():
-            stagesInput = self.flaskQueueCompetitorsInput.get()
-            requestedStages = dict()
-            for stage in self.stages:
-                requestedStages[f'{stage.venue},{stage.room}'] = None
+    def handleCompetitorsRequest(self, stagesInput):
+        requestedStages = dict()
+        for stage in self.stages:
+            requestedStages[f'{stage.venue},{stage.room}'] = None
 
-            for stageToInput in stagesInput:
-                (venue, room, event, round, group) = stageToInput
-                if f'{venue},{room}' in requestedStages:
-                    requestedStages[f'{venue},{room}'] = (event, round, group)
+        for stageToInput in stagesInput:
+            (venue, room, event, round, group) = stageToInput
+            if f'{venue},{room}' in requestedStages:
+                requestedStages[f'{venue},{room}'] = (event, round, group)
 
-            for stage in self.stages:
-                if requestedStages[f'{stage.venue},{stage.room}'] is None and stage.stageEnabled:
+        for stage in self.stages:
+            if requestedStages[f'{stage.venue},{stage.room}'] is None and stage.stageEnabled:
+                stage.disableButton.invoke()
+            elif requestedStages[f'{stage.venue},{stage.room}'] is not None:
+                if not stage.stageEnabled:
                     stage.disableButton.invoke()
-                elif requestedStages[f'{stage.venue},{stage.room}'] is not None:
-                    if not stage.stageEnabled:
-                        stage.disableButton.invoke()
-                    (event, round, group) = requestedStages[f'{stage.venue},{stage.room}']
-                    if event not in utils.EVENTS.values():
+                (event, round, group) = requestedStages[f'{stage.venue},{stage.room}']
+                if event not in utils.EVENTS.values():
+                    stage.disableButton.invoke()
+                else:
+                    for eventKey in utils.EVENTS:
+                        if utils.EVENTS[eventKey] == event:
+                            stage.eventVar.set(eventKey)
+                            break
+
+                    validRounds = [stage.roundMenu["menu"].entrycget(i, "label") for i in range(stage.roundMenu["menu"].index("end") + 1)]
+                    if round not in validRounds:
                         stage.disableButton.invoke()
                     else:
-                        for eventKey in utils.EVENTS:
-                            if utils.EVENTS[eventKey] == event:
-                                stage.eventVar.set(eventKey)
-                                break
+                        stage.roundVar.set(round)
+                        validGroups = [stage.groupMenu["menu"].entrycget(i, "label") for i in range(stage.groupMenu["menu"].index("end") + 1)]
 
-                        validRounds = [stage.roundMenu["menu"].entrycget(i, "label") for i in range(stage.roundMenu["menu"].index("end") + 1)]
-                        if round not in validRounds:
+                        if group not in validGroups:
                             stage.disableButton.invoke()
                         else:
-                            stage.roundVar.set(round)
-                            validGroups = [stage.groupMenu["menu"].entrycget(i, "label") for i in range(stage.groupMenu["menu"].index("end") + 1)]
+                            stage.groupVar.set(group)
+        self.OKButton.invoke()
 
-                            if group not in validGroups:
-                                stage.disableButton.invoke()
-                            else:
-                                stage.groupVar.set(group)
-            self.OKButton.invoke()
+        result = []
+        for index in range(self.buttonRows * self.buttonCols):
+            if self.frame.buttonsActive[index]:
+                button = self.frame.buttons[index]
+                # Split the text to remove the extra text + get seed/ranking
+                result.append((button['text'].split('\n')[0], button['bg'], int(
+                    button['text'].split('\n')[1].split(' ')[-1]), self.frame.countries[index]))
+        return result
 
-            result = []
-            for index in range(self.buttonRows * self.buttonCols):
-                if self.frame.buttonsActive[index]:
-                    button = self.frame.buttons[index]
-                    # Split the text to remove the extra text + get seed/ranking
-                    result.append((button['text'].split('\n')[0], button['bg'], int(
-                        button['text'].split('\n')[1].split(' ')[-1]), self.frame.countries[index]))
-            self.flaskQueueCompetitorsOutput.put(result)
+    def processQueues(self):
+        # The polling loop must never die: whatever happens, it is scheduled again, and every request gets an answer
+        try:
+            while not self.flaskQueueCompetitorsInput.empty():
+                stagesInput, reply = self.flaskQueueCompetitorsInput.get()
+                try:
+                    reply.put(self.handleCompetitorsRequest(stagesInput))
+                except Exception:
+                    traceback.print_exc()
+                    reply.put(None)
 
-        while not self.flaskQueueButtons.empty():
-            payload = self.flaskQueueButtons.get()
-            buttonId = payload['buttonId']
-            if buttonId < len(self.frame.buttons) and (self.frame.buttonsActive[buttonId]):
-                self.frame.buttons[buttonId].invoke()
-            else:
-                self.frame.cleanButton.invoke()
+            while not self.flaskQueueButtons.empty():
+                payload = self.flaskQueueButtons.get()
+                try:
+                    buttonId = payload['buttonId']
+                    if 0 <= buttonId < len(self.frame.buttons) and (self.frame.buttonsActive[buttonId]):
+                        self.frame.buttons[buttonId].invoke()
+                    else:
+                        self.frame.cleanButton.invoke()
+                except Exception:
+                    traceback.print_exc()
 
-        while not self.flaskQueueReload.empty():
-            _ = self.flaskQueueReload.get()
-            self.reloadWCIF()
-            self.flaskQueueReloadDone.put('')
-
-        self.root.after(100, self.processQueues)
+            while not self.flaskQueueReload.empty():
+                _, reply = self.flaskQueueReload.get()
+                try:
+                    self.reloadWCIF()
+                    reply.put(True)
+                except Exception:
+                    traceback.print_exc()
+                    reply.put(False)
+        finally:
+            self.root.after(100, self.processQueues)

@@ -65,6 +65,26 @@ CRITERIA = dict([
     ('333mbf', 'single'),
 ])
 
+AVERAGE_FORMAT = dict([
+    ('333', 'average'),
+    ('222', 'average'),
+    ('444', 'average'),
+    ('555', 'average'),
+    ('666', 'mean'),
+    ('777', 'mean'),
+    ('333bf', 'average'),
+    ('333fm', 'mean'),
+    ('333oh', 'average'),
+    ('clock', 'average'),
+    ('minx', 'average'),
+    ('pyram', 'average'),
+    ('skewb', 'average'),
+    ('sq1', 'average'),
+    ('444bf', 'mean'),
+    ('555bf', 'mean'),
+    ('333mbf', 'mean'),
+])
+
 SOLVE_COUNT = dict([
     ('333', 5),
     ('222', 5),
@@ -319,6 +339,8 @@ REGION_OPTIONS = ['World'] + [SEPARATOR] + CONTINENTS + [SEPARATOR] + [country[0
 NUMBER_RANKED = 12
 NUMBER_FOCUSED = 4
 
+RECORD_MARGIN = 0.9
+
 checkSettings = []
 
 
@@ -454,30 +476,47 @@ def getCurrentResult(results, criteria):
     currentResult = DNF_RESULT
     match criteria:
         case 'single':
-            currentResult = min(r.result for r in results)
+            currentResult = min(results)
         case 'mean':
-            currentResult = round(sum(r.result for r in results) / len(results))
+            currentResult = round(sum(results) / len(results))
         case 'average':
             if (len(results) < 3):
-                currentResult = round(sum(r.result for r in results) / len(results))
+                currentResult = round(sum(results) / len(results))
             else:
-                strippedResults = sorted(r.result for r in results)[1:-1]
+                strippedResults = sorted(results)[1:-1]
                 currentResult = round(sum(strippedResults) / len(strippedResults))
     return min(DNF_RESULT, currentResult)
 
 
-def getBPA(results, criteria):
-    if len(results) != 4 or criteria != 'average':
+def getBPA(results, record, event):
+    solveCount = SOLVE_COUNT[EVENTS[event]]
+    averageFormat = AVERAGE_FORMAT[EVENTS[event]]
+    # < 2: no useful info
+    if len(results) < 2:
         return None
-    strippedResults = sorted(r.result for r in results)[0:3]
-    return round(sum(strippedResults) / len(strippedResults))
+    # Round finished
+    if len(results) == solveCount:
+        return getCurrentResult(results, averageFormat)
+    # For the actual ao5 BPA: fill with a 0 to make the best count. Otherwise, fill with PRs singles to estimate the realistic best performance.
+    if len(results) == 4:
+        extraResults = [0]
+    else:
+        extraResults = [round(record * RECORD_MARGIN)] * (solveCount - len(results))
+    return getCurrentResult(results + extraResults, averageFormat)
 
 
-def getWPA(results, criteria):
-    if len(results) != 4 or criteria != 'average':
+def getWPA(results, event):
+    solveCount = SOLVE_COUNT[EVENTS[event]]
+    averageFormat = AVERAGE_FORMAT[EVENTS[event]]
+    # < 2: no useful info
+    if len(results) < 2:
         return None
-    strippedResults = sorted(r.result for r in results)[1:4]
-    return round(sum(strippedResults) / len(strippedResults))
+    # Round finished
+    if len(results) == solveCount:
+        return getCurrentResult(results, averageFormat)
+    # Assume the rest of the round is full of DNF
+    extraResults = [DNF_ATTEMPT] * (solveCount - len(results))
+    return getCurrentResult(results + extraResults, averageFormat)
 
 
 def getRecordsAverage(records, country, event, prAverage):
@@ -491,8 +530,11 @@ def getRecordsAverage(records, country, event, prAverage):
     return result
 
 
-def getSimpleTarget(results, average):
-    strippedResults = sorted(r.result for r in results)[1:3]
+def getTarget(results, average, event):
+    if AVERAGE_FORMAT[EVENTS[event]] == 'average':
+        strippedResults = sorted(r.result for r in results)[1:3]
+    else:
+        strippedResults = [r.result for r in results]
     return 3*average - sum(strippedResults) + 1
 
 

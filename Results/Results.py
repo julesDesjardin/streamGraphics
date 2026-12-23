@@ -65,6 +65,7 @@ class Results:
                 continue
             competitors.append(Competitor.Competitor(
                 id=self.competitorsId[competitor['registrant_id']], registrationId=competitor['id'], name=utils.cleanName(competitor['name']), country=competitor['country_iso2'],
+                prSingle=WCIFParse.getPb(self.wcif, self.competitorsId[competitor['registrant_id']], self.event, 'single'),
                 prAverage=WCIFParse.getPb(self.wcif, self.competitorsId[competitor['registrant_id']], self.event, 'average'),
                 records=self.records, event=self.event))
         competitors.sort(key=lambda x: self.competitorsRank[WCIFParse.getRegistrantId(self.wcif, x.id)])
@@ -107,7 +108,7 @@ class Results:
         if self.anyResultUpdated:
             for competitor in workingCopy:
                 if competitor.resultUpdated:
-                    competitor.currentResult = utils.getCurrentResult(competitor.results, utils.CRITERIA[utils.EVENTS[self.event]])
+                    competitor.currentResult = utils.getCurrentResult([r.result for r in competitor.results], utils.CRITERIA[utils.EVENTS[self.event]])
 
                     if len(competitor.results) == utils.SOLVE_COUNT[utils.EVENTS[self.event]]:
                         competitor.resultFinal = True
@@ -133,13 +134,13 @@ class Results:
                                 else:
                                     result.worst = False
 
-                    bpa = utils.getBPA(competitor.results, utils.CRITERIA[utils.EVENTS[self.event]])
+                    bpa = utils.getBPA([r.result for r in competitor.results], competitor.prSingle, self.event)
                     if bpa is not None:
                         competitor.bpa = SingleResult.SingleResult(result=bpa,
                                                                    tag=WCIFParse.getTag(self.wcif, self.records, competitor.id, bpa, self.event, 'average'))
                     else:
                         competitor.bpa = None
-                    wpa = utils.getWPA(competitor.results, utils.CRITERIA[utils.EVENTS[self.event]])
+                    wpa = utils.getWPA([r.result for r in competitor.results], self.event)
                     if wpa is not None:
                         competitor.wpa = SingleResult.SingleResult(result=wpa,
                                                                    tag=WCIFParse.getTag(self.wcif, self.records, competitor.id, wpa, self.event, 'average'))

@@ -45,13 +45,16 @@ class Competitor:
             return
 
         targets = []
-        if self.bpa.tag in ['WR'] and self.wpa.tag not in ['WR']:
+        if self.bpa.tag in ['WR'] and self.wpa.tag not in ['WR'] and self.recordsAverage['WR'] is not None:
             targets.append((utils.resultToString(utils.getSimpleTarget(self.results, self.recordsAverage['WR'])), 'WR'))
-        if self.bpa.tag in ['CR', 'WR'] and self.wpa.tag not in ['CR', 'WR']:
+        if self.bpa.tag in ['CR', 'WR'] and self.wpa.tag not in ['CR', 'WR'] and self.recordsAverage['CR'] is not None:
             targets.append((utils.resultToString(utils.getSimpleTarget(self.results, self.recordsAverage['CR'])), 'CR'))
-        if self.bpa.tag in ['NR', 'CR', 'WR'] and self.wpa.tag not in ['NR', 'CR', 'WR']:
+        if self.bpa.tag in ['NR', 'CR', 'WR'] and self.wpa.tag not in ['NR', 'CR', 'WR'] and self.recordsAverage['NR'] is not None:
             targets.append((utils.resultToString(utils.getSimpleTarget(self.results, self.recordsAverage['NR'])), 'NR'))
-        if self.bpa.tag in ['PR', 'NR', 'CR', 'WR'] and self.wpa.tag not in ['PR', 'NR', 'CR', 'WR']:
+        if self.bpa.tag in ['PR', 'NR', 'CR', 'WR'] and self.wpa.tag not in ['PR', 'NR', 'CR', 'WR'] and self.recordsAverage['PR'] is not None:
             targets.append((utils.resultToString(utils.getSimpleTarget(self.results, self.recordsAverage['PR'])), 'PR'))
 
-        self.recordFact = 'Needs ' + ', '.join([f'{result} for {record}' for (result, record) in targets])
+        if len(targets) == 0:
+            self.recordFact = ''
+        else:
+            self.recordFact = 'Needs ' + ', '.join([f'{result} for {record}' for (result, record) in targets])

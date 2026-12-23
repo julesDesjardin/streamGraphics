@@ -484,10 +484,10 @@ def getRecordsAverage(records, country, event, prAverage):
     result = dict()
     recordCountry = COUNTRIES[country][0]
     recordContinent = COUNTRIES[country][1]
-    result['PR'] = prAverage
-    result['NR'] = records['national_records'][recordCountry][EVENTS[event]]['average']
-    result['CR'] = records['continental_records'][f'_{recordContinent}'][EVENTS[event]]['average']
-    result['WR'] = records['world_records'][EVENTS[event]]['average']
+    result['PR'] = prAverage if prAverage < DNF_RESULT else None
+    result['NR'] = records['national_records'].get(recordCountry, {}).get(EVENTS[event], {}).get('average')
+    result['CR'] = records['continental_records'].get(f'_{recordContinent}', {}).get(EVENTS[event], {}).get('average')
+    result['WR'] = records['world_records'].get(EVENTS[event], {}).get('average')
     return result
 
 

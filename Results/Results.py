@@ -109,7 +109,13 @@ class Results:
             for competitor in workingCopy:
                 if competitor.resultUpdated:
                     competitor.currentResult = utils.getCurrentResult(competitor.results, utils.CRITERIA[utils.EVENTS[self.event]])
-                    if len(competitor.results) >= 2:
+
+                    if len(competitor.results) == utils.SOLVE_COUNT[utils.EVENTS[self.event]]:
+                        competitor.resultFinal = True
+                    else:
+                        competitor.resultFinal = False
+
+                    if len(competitor.results) >= 2 and utils.CRITERIA[utils.EVENTS[self.event]] == 'average':
                         bestResult = min(r.result for r in competitor.results)
                         worstResult = max(r.result for r in competitor.results)
                         competitor.bestResult = bestResult

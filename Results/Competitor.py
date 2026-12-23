@@ -12,6 +12,7 @@ class Competitor:
         self.results = []
         self.bestResult = utils.DNF_RESULT
         self.currentResult = utils.DNF_RESULT
+        self.resultFinal = False
         self.resultUpdated = False
         self.bpa = None
         self.wpa = None
@@ -22,6 +23,7 @@ class Competitor:
             'name': self.name,
             'country': self.country,
             'solveCount': f'{len(self.results)}/{utils.SOLVE_COUNT[utils.EVENTS[event]]}',
+            'resultFinal': self.resultFinal,
             'currentResult': utils.resultToString(self.currentResult)
         }
         return dictCompetitor

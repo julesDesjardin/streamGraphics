@@ -65,9 +65,8 @@ class Results:
                 continue
             competitors.append(Competitor.Competitor(
                 id=self.competitorsId[competitor['registrant_id']], registrationId=competitor['id'], name=utils.cleanName(competitor['name']), country=competitor['country_iso2'],
-                prSingle=WCIFParse.getPb(self.wcif, self.competitorsId[competitor['registrant_id']], self.event, 'single'),
-                prAverage=WCIFParse.getPb(self.wcif, self.competitorsId[competitor['registrant_id']], self.event, 'average')
-            ))
+                prAverage=WCIFParse.getPb(self.wcif, self.competitorsId[competitor['registrant_id']], self.event, 'average'),
+                records=self.records, event=self.event))
         competitors.sort(key=lambda x: self.competitorsRank[WCIFParse.getRegistrantId(self.wcif, x.id)])
         self.allCompetitors = competitors
         self.competitorsLoaded = True
@@ -146,6 +145,8 @@ class Results:
                                                                    tag=WCIFParse.getTag(self.wcif, self.records, competitor.id, wpa, self.event, 'average'))
                     else:
                         competitor.wpa = None
+
+                    competitor.updateRecordFact()
 
             workingCopy.sort(key=lambda competitor: (competitor.currentResult, competitor.bestResult))
 

@@ -480,4 +480,20 @@ def getWPA(results, criteria):
     return round(sum(strippedResults) / len(strippedResults))
 
 
+def getRecordsAverage(records, country, event, prAverage):
+    result = dict()
+    recordCountry = COUNTRIES[country][0]
+    recordContinent = COUNTRIES[country][1]
+    result['PR'] = prAverage
+    result['NR'] = records['national_records'][recordCountry][EVENTS[event]]['average']
+    result['CR'] = records['continental_records'][f'_{recordContinent}'][EVENTS[event]]['average']
+    result['WR'] = records['world_records'][EVENTS[event]]['average']
+    return result
+
+
+def getSimpleTarget(results, average):
+    strippedResults = sorted(r.result for r in results)[1:3]
+    return 3*average - sum(strippedResults) + 1
+
+
 CURRENT_VERSION = 30

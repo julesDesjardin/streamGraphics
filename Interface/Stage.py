@@ -24,7 +24,7 @@ class Stage:
                                    activebackground=self.backgroundColor, activeforeground=self.textColor)
         self.eventLabel.grid(column=1, row=0, sticky=tk.E)
         self.eventVar = tk.StringVar()
-        self.eventMenu = ttk.OptionMenu(self.frame, self.eventVar, list(utils.EVENTS.keys())[0], *list(utils.EVENTS.keys()))
+        self.eventMenu = ttk.OptionMenu(self.frame, self.eventVar, list(utils.EVENTS.keys())[0], *list(utils.EVENTS.keys())[:-1])  # -1 to remove Multiblind
         self.eventMenu.grid(column=2, row=0, sticky=tk.W)
         self.roundLabel = tk.Label(self.frame, text='Round:', bg=self.backgroundColor, fg=self.textColor,
                                    activebackground=self.backgroundColor, activeforeground=self.textColor)

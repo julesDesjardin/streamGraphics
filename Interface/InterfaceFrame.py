@@ -5,7 +5,7 @@ from Common import utils, WCIFParse
 
 class InterfaceFrame:
 
-    def __init__(self, root, wcif, datastream, results, region, customTexts, customImages, buttonRows, buttonCols):
+    def __init__(self, root, wcif, datastream, results, region, customImages, buttonRows, buttonCols):
 
         self.emptyPixel = tk.PhotoImage(width=1, height=1)
 
@@ -13,7 +13,6 @@ class InterfaceFrame:
         self.wcif = wcif
         self.datastream = datastream
         self.region = region
-        self.customTexts = customTexts
         self.customImages = customImages
         self.buttonRows = buttonRows
         self.buttonCols = buttonCols
@@ -88,10 +87,6 @@ class InterfaceFrame:
         payload['seed'] = seed
         payload['previousSingle'] = utils.resultToString(WCIFParse.getRoundResult(self.wcif, id, event, previousRound, 'single'))
         payload['previousAverage'] = utils.resultToString(WCIFParse.getRoundResult(self.wcif, id, event, previousRound, 'average'))
-        if WCAID in self.customTexts[utils.EVENTS[event]]:
-            payload['fact'] = self.customTexts[utils.EVENTS[event]][WCAID]
-        else:
-            payload['fact'] = ''
         if WCAID in self.customImages:
             payload['image'] = self.customImages[WCAID]
         else:
@@ -120,6 +115,8 @@ class InterfaceFrame:
                 for index, competitor in enumerate(self.results.allCompetitors):
                     if competitor.id == id:
                         payloadToSend['CardResults'] = competitor.toFullDict(index + 1)
+                        payloadToSend['Fact'] = competitor.getFact()
+                        break
 
                 utils.sendPayload(self.datastream, payloadToSend)
 

@@ -9,7 +9,7 @@ import traceback
 
 
 class Results:
-    def __init__(self, wcif, records, compId, datastream, venues, rooms, event, round, group, focusedCompetitor, reloadPeriod, numberRanked, numberFocused):
+    def __init__(self, wcif, records, compId, datastream, venues, rooms, event, round, group, focusedCompetitor, reloadPeriod, numberRanked, numberFocused, customFacts):
         self.wcif = wcif
         self.records = records
         self.compId = compId
@@ -23,6 +23,7 @@ class Results:
         self.reloadPeriod = reloadPeriod
         self.numberRanked = numberRanked
         self.numberFocused = numberFocused
+        self.customFacts = customFacts
 
         # Get competitor's seeds for ranking later + get competitors' id in the wcif (not registrant id)
         competitorsRanked = WCIFParse.getAllCompetitorsRanked(wcif, event)
@@ -48,6 +49,7 @@ class Results:
                 self.competitorsInGroup.append(competitor[0])
 
         self.cardPending = False
+        self.factPending = False
         self.sendLock = threading.Lock()
         self.stopEvent = threading.Event()
         if self.competitorsLoaded:
@@ -63,11 +65,13 @@ class Results:
         for competitor in data['competitors']:
             if competitor['registrant_id'] not in self.competitorsId:
                 continue
+            wcifId = self.competitorsId[competitor['registrant_id']]
             competitors.append(Competitor.Competitor(
-                id=self.competitorsId[competitor['registrant_id']], registrationId=competitor['id'], name=utils.cleanName(competitor['name']), country=competitor['country_iso2'],
-                prSingle=WCIFParse.getPb(self.wcif, self.competitorsId[competitor['registrant_id']], self.event, 'single'),
-                prAverage=WCIFParse.getPb(self.wcif, self.competitorsId[competitor['registrant_id']], self.event, 'average'),
-                records=self.records, event=self.event))
+                id=wcifId, registrationId=competitor['id'], name=utils.cleanName(competitor['name']), country=competitor['country_iso2'],
+                prSingle=WCIFParse.getPb(self.wcif, wcifId, self.event, 'single'),
+                prAverage=WCIFParse.getPb(self.wcif, wcifId, self.event, 'average'),
+                records=self.records, event=self.event,
+                preparedFact=self.customFacts[utils.EVENTS[self.event]].get(WCIFParse.getWCAID(self.wcif, wcifId), '')))
         competitors.sort(key=lambda x: self.competitorsRank[WCIFParse.getRegistrantId(self.wcif, x.id)])
         self.allCompetitors = competitors
         self.competitorsLoaded = True
@@ -82,6 +86,7 @@ class Results:
 
         for competitor in workingCopy:
             competitor.resultUpdated = False
+            competitor.factUpdated = False
         self.anyResultUpdated = False
 
         try:
@@ -151,6 +156,19 @@ class Results:
 
             workingCopy.sort(key=lambda competitor: (competitor.currentResult, competitor.bestResult))
 
+            if utils.CRITERIA[utils.EVENTS[self.event]] != 'single' and len(workingCopy) > 3:
+                bestPotential4 = sorted(workingCopy, key=lambda competitor: (
+                    competitor.bpa.result if competitor.bpa is not None else 0,
+                    competitor.resultFinal))[0:4]
+
+                for competitor in workingCopy:
+                    if len(competitor.results) == utils.SOLVE_COUNT[utils.EVENTS[self.event]] - 1:
+                        competitor.updateRankingFact(bestPotential4)
+                    else:
+                        if competitor.rankingFact != '':
+                            competitor.rankingFact = ''
+                            competitor.factUpdated = True
+
         self.allCompetitors = workingCopy
 
     def sendPayloads(self):
@@ -169,14 +187,18 @@ class Results:
                 if competitor.id == self.focusedCompetitor:
                     if competitor.resultUpdated or self.cardPending:
                         payload['CardResults'] = competitor.toFullDict(index + 1)
+                    if competitor.factUpdated or self.factPending:
+                        payload['Fact'] = competitor.getFact()
                     break
             try:
                 utils.sendPayload(self.datastream, payload)
             except requests.RequestException as e:
                 print(f"Error sending payload: {e}")
                 self.cardPending = self.cardPending or 'CardResults' in payload
+                self.factPending = self.factPending or 'Fact' in payload
                 return False
             self.cardPending = False
+            self.factPending = False
             return True
 
     def fullLoop(self):

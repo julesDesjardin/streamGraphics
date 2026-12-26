@@ -446,8 +446,10 @@ def resultToString(result):
     output = ''
     if (result >= 6000):
         output = output + f'{int(result / 6000)}:'
-    result = result % 6000
-    output = output + f'{int(result / 100):02}.{result % 100:02}'
+        seconds = f'{int(result % 6000 / 100):02}'  # After minutes, the seconds always have 2 digits: 1:05.00
+    else:
+        seconds = f'{int(result / 100)}'  # No leading zero: 9.09
+    output = output + f'{seconds}.{result % 100:02}'
     return output
 
 

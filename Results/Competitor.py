@@ -63,18 +63,18 @@ class Competitor:
         else:
             targets = []
             if self.bpa.tag in ['WR'] and self.wpa.tag not in ['WR'] and self.recordsAverage['WR'] is not None:
-                targets.append((utils.resultToString(utils.getTarget(self.results, self.recordsAverage['WR'], self.event)), 'WR'))
+                targets.append((utils.resultToString(utils.getTarget(self.results, self.recordsAverage['WR'], self.event)), 'for WR average'))
             if self.bpa.tag in ['CR', 'WR'] and self.wpa.tag not in ['CR', 'WR'] and self.recordsAverage['CR'] is not None:
-                targets.append((utils.resultToString(utils.getTarget(self.results, self.recordsAverage['CR'], self.event)), 'CR'))
+                targets.append((utils.resultToString(utils.getTarget(self.results, self.recordsAverage['CR'], self.event)), 'for CR average'))
             if self.bpa.tag in ['NR', 'CR', 'WR'] and self.wpa.tag not in ['NR', 'CR', 'WR'] and self.recordsAverage['NR'] is not None:
-                targets.append((utils.resultToString(utils.getTarget(self.results, self.recordsAverage['NR'], self.event)), 'NR'))
+                targets.append((utils.resultToString(utils.getTarget(self.results, self.recordsAverage['NR'], self.event)), 'for NR average'))
             if self.bpa.tag in ['PR', 'NR', 'CR', 'WR'] and self.wpa.tag not in ['PR', 'NR', 'CR', 'WR'] and self.recordsAverage['PR'] is not None:
-                targets.append((utils.resultToString(utils.getTarget(self.results, self.recordsAverage['PR'], self.event)), 'PR'))
+                targets.append((utils.resultToString(utils.getTarget(self.results, self.recordsAverage['PR'], self.event)), 'for PR average'))
 
             if len(targets) == 0:
                 self.recordFact = ''
             else:
-                self.recordFact = 'Needs ' + ', '.join([f'{result} for {record}' for (result, record) in targets])
+                self.recordFact = 'Needs ' + ', '.join([f'{result} {label}' for (result, label) in targets])
         if self.recordFact != oldRecordFact:
             self.factUpdated = True
 
@@ -121,25 +121,25 @@ class Competitor:
             for place, rival in zip(('1st', '2nd', '3rd'), podium):
                 target = self.getTargetAgainst(rival)
                 if target is not None:
-                    targets.append((target, f'{place} place'))
+                    targets.append((target, f'for {place} place'))
         elif utils.CRITERIA[utils.EVENTS[self.event]] == 'average':
             # Podium isn't finished: securing
             target = self.getTargetAgainst(first)
             if target is not None:
-                targets.append((target, '1st place' if first.resultFinal else 'securing the win'))
+                targets.append((target, 'for 1st place' if first.resultFinal else 'to secure the win'))
 
             # 2nd place: only interesting if it's final (not securing): 1st is surely ahead, and 3rd can't catch up
             if second.resultFinal and first.rankingWorst() < second.rankingEdge() and third.rankingEdge() >= second.rankingEdge():
                 target = self.getTargetAgainst(second)
                 if target is not None:
-                    targets.append((target, '2nd place'))
+                    targets.append((target, 'for 2nd place'))
 
             # 3rd place if it's final, otherwise securing the podium
             target = self.getTargetAgainst(third)
             if target is not None:
                 thirdIsFinal = third.resultFinal and first.rankingWorst() < third.rankingEdge() and second.rankingWorst() < third.rankingEdge()
-                targets.append((target, '3rd place' if thirdIsFinal else 'securing the podium'))
+                targets.append((target, 'for 3rd place' if thirdIsFinal else 'to secure the podium'))
 
         if len(targets) == 0:
             return ''
-        return 'Needs ' + ', '.join([f'{result} for {record}' for (result, record) in targets])
+        return 'Needs ' + ', '.join([f'{result} {label}' for (result, label) in targets])

@@ -538,4 +538,15 @@ def getTarget(results, average, event):
     return 3*average - sum(strippedResults) + 1
 
 
+def getTargetWithSingle(results, average, single, event):
+    target = getTarget(results, average, event)
+    bestTime = min([r.result for r in results])
+    if bestTime <= single:  # Single is already better or equal: tying the target is enough
+        return target
+    # Otherwise: needs target - 3 to get a strictly better average. If this is not possible because it's better than the best solve: it means the BPA is equal to the target average, so we need a better single
+    if (target - 3) >= bestTime:
+        return target - 3
+    return single
+
+
 CURRENT_VERSION = 30

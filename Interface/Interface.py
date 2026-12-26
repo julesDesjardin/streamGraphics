@@ -46,9 +46,9 @@ class Interface:
         self.presentationRegion = 'World'
         self.numberRanked = utils.NUMBER_RANKED
         self.numberFocused = utils.NUMBER_FOCUSED
-        self.customTexts = {}
+        self.customFacts = {}
         for event in utils.EVENTS.values():
-            self.customTexts[event] = {}
+            self.customFacts[event] = {}
         self.customImages = {}
         self.customTextCuber = None
         self.textVars = None
@@ -93,7 +93,7 @@ class Interface:
             'timeTowerRegion': self.timeTowerRegion,
             'cardsRegion': self.cardsRegion,
             'presentationRegion': self.presentationRegion,
-            'customTexts': self.customTexts,
+            'customFacts': self.customFacts,
             'customImages': self.customImages,
             'datastream': self.datastream,
             'flaskPort': self.flaskPort,
@@ -143,7 +143,7 @@ class Interface:
             self.timeTowerRegion = loadSettingsJson['timeTowerRegion']
             self.cardsRegion = loadSettingsJson['cardsRegion']
             self.presentationRegion = loadSettingsJson['presentationRegion']
-            self.customTexts = loadSettingsJson['customTexts']
+            self.customFacts = loadSettingsJson['customFacts']
             self.customImages = loadSettingsJson['customImages']
             self.datastream = loadSettingsJson['datastream']
             self.flaskPort = loadSettingsJson['flaskPort']
@@ -222,7 +222,7 @@ class Interface:
         if self.frame is not None:
             self.frame.hideFrame()
         self.frame = InterfaceFrame.InterfaceFrame(
-            self.mainFrame, self.wcif, self.datastream, self.results, self.cardsRegion, self.customTexts, self.customImages, self.buttonRows, self.buttonCols)
+            self.mainFrame, self.wcif, self.datastream, self.results, self.cardsRegion, self.customImages, self.buttonRows, self.buttonCols)
         self.frame.showFrame()
 
     def updateButtonsCloseButton(self, buttonRows, buttonCols, window):
@@ -564,7 +564,7 @@ class Interface:
             venues.append(venue)
             rooms.append(room)
         self.results = Results.Results(self.wcif, self.records, self.compId, self.datastream, venues, rooms, event, round, group, -1,
-                                       self.reloadPeriod, self.numberRanked, self.numberFocused)
+                                       self.reloadPeriod, self.numberRanked, self.numberFocused, self.customFacts)
         self.frame.results = self.results
 
     def OKButtonCommand(self):
@@ -576,7 +576,7 @@ class Interface:
         (_, _, event, _, _) = self.getStageInfo()[0]
         if event is not None:
             presentation = PresentationInterface.PresentationInterface(
-                self.root, self.wcif, self.customTexts, self.customImages, self.presentationRegion, self.getStageInfo())
+                self.root, self.wcif, self.customFacts, self.customImages, self.presentationRegion, self.getStageInfo())
 
     def updateSingleCustomText(self, textEntry, imageEntry, nextCuber):
         if self.customTextCuber is not None:
@@ -591,10 +591,10 @@ class Interface:
     def updateCustomsCloseButton(self, event, textEntry, imageEntry, nextCuber, window):
         self.updateSingleCustomText(textEntry, imageEntry, nextCuber)
         for cuber in self.textVars:
-            if cuber in self.customTexts[utils.EVENTS[event]] and self.textVars[cuber].get() == '':
-                del self.customTexts[utils.EVENTS[event]][cuber]
+            if cuber in self.customFacts[utils.EVENTS[event]] and self.textVars[cuber].get() == '':
+                del self.customFacts[utils.EVENTS[event]][cuber]
             elif self.textVars[cuber].get() != '':
-                self.customTexts[utils.EVENTS[event]][cuber] = self.textVars[cuber].get()
+                self.customFacts[utils.EVENTS[event]][cuber] = self.textVars[cuber].get()
             if cuber in self.customImages and self.imageVars[cuber].get() == '':
                 del self.customImages[cuber]
             elif self.imageVars[cuber].get() != '':
@@ -606,29 +606,29 @@ class Interface:
         if event is not None:
             self.settingsChanged.set(True)
             self.customTextCuber = None
-            customTextsWindow = tk.Toplevel(self.root)
-            customTextsWindow.grab_set()
-            customTextsLabel = tk.Label(
-                customTextsWindow, text=f'Please edit custom texts here.\nOnly the cubers in selected groups can be edited here\nEach cuber can have a different text per event, so a text edited here will only affect {event}.')
-            customTextsLabel.pack(pady=20)
+            customFactsWindow = tk.Toplevel(self.root)
+            customFactsWindow.grab_set()
+            customFactsLabel = tk.Label(
+                customFactsWindow, text=f'Please edit custom texts here.\nOnly the cubers in selected groups can be edited here\nEach cuber can have a different text per event, so a text edited here will only affect {event}.')
+            customFactsLabel.pack(pady=20)
 
             # Cuber choice
 
             customCuberVar = tk.StringVar()
-            customTextsMenu = tk.OptionMenu(customTextsWindow, customCuberVar, '')
-            customTextsMenu['menu'].delete(0, 'end')
-            customTextsMenu.pack()
+            customFactsMenu = tk.OptionMenu(customFactsWindow, customCuberVar, '')
+            customFactsMenu['menu'].delete(0, 'end')
+            customFactsMenu.pack()
 
             # Custom text
 
-            customTextEntry = tk.Text(customTextsWindow)
+            customTextEntry = tk.Text(customFactsWindow)
             customTextEntry.pack(padx=20, pady=5)
 
             # Custom image
 
-            customImageLabel = tk.Label(customTextsWindow, text='Custom image URL:')
+            customImageLabel = tk.Label(customFactsWindow, text='Custom image URL:')
             customImageLabel.pack(pady=5)
-            customImageEntry = tk.Entry(customTextsWindow, width=80)
+            customImageEntry = tk.Entry(customFactsWindow, width=80)
             customImageEntry.pack()
 
             competitors = []
@@ -640,13 +640,13 @@ class Interface:
 
             for (competitor, _) in competitors:
                 WCAID = WCIFParse.getWCAID(self.wcif, competitor)
-                customTextsMenu['menu'].add_command(
+                customFactsMenu['menu'].add_command(
                     label=f'{WCIFParse.getCompetitorName(self.wcif, competitor)} ({WCAID})',
                     command=lambda id=WCAID: customCuberVar.set(id))
                 self.textVars[WCAID] = tk.StringVar()
                 self.imageVars[WCAID] = tk.StringVar()
-                if WCAID in self.customTexts[utils.EVENTS[event]]:
-                    self.textVars[WCAID].set(self.customTexts[utils.EVENTS[event]][WCAID])
+                if WCAID in self.customFacts[utils.EVENTS[event]]:
+                    self.textVars[WCAID].set(self.customFacts[utils.EVENTS[event]][WCAID])
                 else:
                     self.textVars[WCAID].set('')
                 if WCAID in self.customImages:
@@ -658,9 +658,9 @@ class Interface:
                                      self.updateSingleCustomText(customTextEntry, customImageEntry, customCuberVar.get()))
             customCuberVar.set(WCIFParse.getWCAID(self.wcif, competitors[0][0]))
 
-            customTextsCloseButton = tk.Button(customTextsWindow, text='Save Custom Texts',
-                                               command=lambda: self.updateCustomsCloseButton(event, customTextEntry, customImageEntry, customCuberVar.get(), customTextsWindow))
-            customTextsCloseButton.pack(pady=20)
+            customFactsCloseButton = tk.Button(customFactsWindow, text='Save Custom Facts',
+                                               command=lambda: self.updateCustomsCloseButton(event, customTextEntry, customImageEntry, customCuberVar.get(), customFactsWindow))
+            customFactsCloseButton.pack(pady=20)
 
     def showSettingsFrame(self):
         frame = tk.Frame(self.root, bg=self.BG_COLOR, highlightbackground='black', highlightthickness=1)

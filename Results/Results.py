@@ -106,6 +106,8 @@ class Results:
                                                                               tag=WCIFParse.getTag(self.wcif, self.records, competitor.id, attempt['value'], self.event, 'single'))
                             competitor.resultUpdated = True
                             self.anyResultUpdated = True
+                    if len(competitor.results) > len(result['attempts']):  # Remove attempts that were removed
+                        del competitor.results[len(result['attempts']):]
         except Exception as e:
             print(f"Error fetching results: {e}")
             traceback.print_exc()

@@ -417,7 +417,7 @@ def getGroupResultsPayload(allCompetitors, competitorsInGroup, numberFocused, ev
         payload.append({
             'rank': rank,
             'name': cleanName(competitor.name),
-            'country': competitor.country,
+            'countryFlag': getFlagURL(competitor.country),
             'solveCount': f'{len(competitor.results)}/{SOLVE_COUNT[EVENTS[event]]}',
             'currentResult': resultToString(competitor.currentResult)
         })

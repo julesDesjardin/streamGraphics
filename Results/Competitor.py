@@ -26,7 +26,7 @@ class Competitor:
         dictCompetitor = {
             'rank': rank,
             'name': self.name,
-            'country': self.country,
+            'countryFlag': utils.getFlagURL(self.country),
             'solveCount': f'{len(self.results)}/{utils.SOLVE_COUNT[utils.EVENTS[event]]}',
             'resultFinal': self.resultFinal,
             'currentResult': utils.resultToString(self.currentResult)
@@ -37,7 +37,7 @@ class Competitor:
         dictCompetitor = {
             'rank': rank,
             'name': self.name,
-            'country': self.country,
+            'countryFlag': utils.getFlagURL(self.country),
             'results': [result.toDict() for result in self.results],
             'bpa': self.bpa.toDictBPAWPA() if len(self.results) == 4 else None,
             'wpa': self.wpa.toDictBPAWPA() if len(self.results) == 4 else None

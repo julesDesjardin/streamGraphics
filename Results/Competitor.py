@@ -74,6 +74,8 @@ class Competitor:
             if len(targets) == 0:
                 self.recordFact = ''
             else:
+                # Same target for two tiers (for example PR average equal to the NR average): keep the highest one
+                targets = [target for i, target in enumerate(targets) if i == 0 or target[0] != targets[i - 1][0]]
                 self.recordFact = 'Needs ' + ', '.join([f'{result} {label}' for (result, label) in targets])
         if self.recordFact != oldRecordFact:
             self.factUpdated = True
